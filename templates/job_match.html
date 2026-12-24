@@ -37,24 +37,31 @@
   <h2>What to do next</h2>
   <p>We can only see what your CV says. If you've done something marked "Partly" or "Not found",
     <a href="{{ url_for('editor') }}">add it to your CV</a> and check again. If you haven't, leave it out.</p>
+  <p>Ready to apply? We'll make a copy of your CV that puts what matters for this job first. Your saved CV stays as it is.</p>
+  <form action="{{ url_for('tailor') }}" method="post" class="slow">
+    <textarea name="spec" hidden>{{ spec }}</textarea>
+    <button class="save" data-busy="Creating your CV...">Create my CV for this job</button>
+  </form>
   <p class="note">{% if used_ai %}Checked by AI. It can make mistakes, so use your own judgement too.
     {% else %}Checked with the simple word check, because the AI isn't connected. It can miss things that are worded differently.{% endif %}</p>
 </div>
 {% endif %}
 
-<form class="panel" action="{{ url_for('job_match') }}#result" method="post" id="match-form">
+<form class="panel slow" action="{{ url_for('job_match') }}#result" method="post" >
   <h2>{{ "Check another job" if result else "Is this job a good fit for you?" }}</h2>
   <p>Paste the whole job spec. We'll compare it with your saved CV and give you an honest answer.</p>
   <label>Job spec <textarea name="spec" rows="14" required>{{ spec }}</textarea></label>
-  <button class="save">Check my fit</button>
+  <button class="save" data-busy="Checking...">Check my fit</button>
 </form>
 
 <script>
   // The AI can take a few seconds, so show that something is happening
-  document.getElementById("match-form").addEventListener("submit", function () {
-    const button = this.querySelector("button");
-    button.textContent = "Checking...";
-    button.disabled = true;
+  document.querySelectorAll("form.slow").forEach(function (form) {
+    form.addEventListener("submit", function () {
+      const button = form.querySelector("button");
+      button.textContent = button.dataset.busy;
+      button.disabled = true;
+    });
   });
 </script>
 {% endblock %}

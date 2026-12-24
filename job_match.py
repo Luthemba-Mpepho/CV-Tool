@@ -45,12 +45,12 @@ COVERS = {
 }
 
 LEVELS = [  # lowest to highest
-    (1, r"\b(matric|grade 12|nsc|national senior certificate|high school)\b"),
-    (2, r"\b(n[4-6]|higher certificate|nqf ?5)\b"),
-    (3, r"\b(diploma|nqf ?6)\b"),
-    (4, r"\b(degree|bachelor'?s?|b\.?sc|b\.?com|b\.?tech|b\.?a|nqf ?7)\b"),
-    (5, r"\b(honours|postgraduate|nqf ?8)\b"),
-    (6, r"\b(master'?s?|m\.?sc|mba|phd|doctorate|nqf ?9)\b"),
+    (1, r"\b(matric|grade 12|nsc|national senior certificate|high school|nqf (?:level )?4)\b"),
+    (2, r"\b(n[4-6]|higher certificate|nqf (?:level )?5)\b"),
+    (3, r"\b(diploma|nqf (?:level )?6)\b"),
+    (4, r"\b(degree|bachelor'?s?|b\.?sc|b\.?com|b\.?tech|b\.?a|nqf (?:level )?7)\b"),
+    (5, r"\b(honours|postgraduate|nqf (?:level )?8)\b"),
+    (6, r"\b(master'?s?|m\.?sc|mba|phd|doctorate|nqf (?:level )?9)\b"),
 ]
 LEVEL_NAMES = {1: "Matric", 2: "a higher certificate", 3: "a diploma", 4: "a degree", 5: "a postgraduate qualification",
                6: "a master's or higher"}

@@ -12,7 +12,7 @@
 <nav aria-label="Main menu">
   <p class="brand">CV Tool</p>
   <a href="{{ url_for('editor') }}" {% if request.endpoint in ["editor", "start", "import_file"] %}aria-current="page"{% endif %}>My CV</a>
-  <a href="{{ url_for('job_match') }}" {% if request.endpoint == "job_match" %}aria-current="page"{% endif %}>Job match</a>
+  <a href="{{ url_for('job_match') }}" {% if request.endpoint in ["job_match", "tailor"] %}aria-current="page"{% endif %}>Job match</a>
   {% for address, (name, _) in coming_soon.items() %}
   <a href="{{ url_for('coming_soon', page=address) }}" {% if page == address %}aria-current="page"{% endif %}>{{ name }} <small>Soon</small></a>
   {% endfor %}

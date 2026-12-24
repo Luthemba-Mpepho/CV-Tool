@@ -1,32 +1,6 @@
 {% extends "base.html" %}
 {% block title %}My CV{% endblock %}
 
-{# One job. We reuse this for saved jobs and for the "Add" button. #}
-{% macro job_card(job) %}
-<div class="card">
-  <div class="row">
-    <label>Job title <input name="job_role" value="{{ job.role }}"></label>
-    <label>Company <input name="job_company" value="{{ job.company }}"></label>
-  </div>
-  <label>Dates <input name="job_dates" value="{{ job.dates }}" placeholder="Jan 2024 - Present"></label>
-  <label>What you did (one point per line)
-    <textarea name="job_duties" rows="4">{{ job.duties }}</textarea></label>
-  <button type="button" class="remove">Remove</button>
-</div>
-{% endmacro %}
-
-{# One qualification, same idea. #}
-{% macro edu_card(edu) %}
-<div class="card">
-  <div class="row">
-    <label>Qualification <input name="edu_qualification" value="{{ edu.qualification }}"></label>
-    <label>School or college <input name="edu_school" value="{{ edu.school }}"></label>
-  </div>
-  <label>Dates <input name="edu_dates" value="{{ edu.dates }}"></label>
-  <button type="button" class="remove">Remove</button>
-</div>
-{% endmacro %}
-
 {% block action %}
 <a class="button" href="{{ url_for('start') }}">Import a CV</a>
 <button class="save" form="cv-form">Save my CV</button>
@@ -38,60 +12,6 @@
   {% if imported %}<p class="check" role="status"><strong>We've filled this in from your CV.</strong> Check that everything landed in the right box, then click Save my CV. Nothing is saved yet.</p>{% endif %}
 
   <form action="{{ url_for('save') }}" method="post" id="cv-form">
-    <section>
-    <h2>About you</h2>
-    <div>
-    <div class="row">
-      <label>Full name <input name="name" value="{{ cv.name }}"></label>
-      <label>Professional title <input name="title" value="{{ cv.title }}"></label>
-      <label>Email <input name="email" type="email" value="{{ cv.email }}"></label>
-      <label>Phone <input name="phone" value="{{ cv.phone }}"></label>
-    </div>
-    <label>Location <input name="location" value="{{ cv.location }}"></label>
-    <label>Summary <textarea name="summary" rows="4">{{ cv.summary }}</textarea></label>
-    <label>Skills (one per line) <textarea name="skills" rows="5">{{ cv.skills }}</textarea></label>
-    </div>
-    </section>
-
-    <section>
-    <h2>Work experience</h2>
-    <div>
-    <div id="jobs">{% for job in cv.jobs or [{}] %}{{ job_card(job) }}{% endfor %}</div>
-    <button type="button" data-template="job-template" data-list="jobs">+ Add another job</button>
-    </div>
-    </section>
-
-    <section>
-    <h2>Education</h2>
-    <div>
-    <div id="education">{% for edu in cv.education or [{}] %}{{ edu_card(edu) }}{% endfor %}</div>
-    <button type="button" data-template="edu-template" data-list="education">+ Add another qualification</button>
-    </div>
-    </section>
-
-    <section>
-    <h2>Anything else</h2>
-    <div>
-    <label>Certificates, languages, references
-      <textarea name="additional" rows="6">{{ cv.additional }}</textarea></label>
-    </div>
-    </section>
+    {% include "cv_fields.html" %}
   </form>
-
-{# Hidden blank copies that the "Add" buttons use #}
-<template id="job-template">{{ job_card({}) }}</template>
-<template id="edu-template">{{ edu_card({}) }}</template>
-
-<script>
-  document.addEventListener("click", function (event) {
-    const button = event.target;
-    if (button.dataset.template) {
-      const blank = document.getElementById(button.dataset.template).content.cloneNode(true);
-      document.getElementById(button.dataset.list).append(blank);
-    }
-    if (button.classList.contains("remove")) {
-      button.closest(".card").remove();
-    }
-  });
-</script>
 {% endblock %}

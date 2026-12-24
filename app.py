@@ -1,9 +1,11 @@
 import json
 from pathlib import Path
 
-from flask import Flask, abort, redirect, render_template, request, url_for
+from flask import Flask, abort, redirect, render_template, request, send_file, url_for
 
 from ai_match import check_job
+from ai_tailor import tailor_cv
+from cv_export import LAYOUTS, build_pdf, build_word, file_name
 from cv_import import ImportProblem, import_cv
 
 app = Flask(__name__)
@@ -53,10 +55,18 @@ def read_group(prefix, fields):
     columns = [request.form.getlist(f"{prefix}_{field}") for field in fields]
     entries = []
     for values in zip(*columns):
-        entry = {field: value.strip() for field, value in zip(fields, values)}
+        entry = {field: value.strip().replace("\r\n", "\n") for field, value in zip(fields, values)}
         if any(entry.values()):
             entries.append(entry)
     return entries
+
+
+def cv_from_form():
+    """Turn the filled-in form back into a CV."""
+    cv = {field: request.form.get(field, "").strip().replace("\r\n", "\n") for field in SIMPLE_FIELDS}
+    cv["jobs"] = read_group("job", JOB_FIELDS)
+    cv["education"] = read_group("edu", EDUCATION_FIELDS)
+    return cv
 
 
 @app.route("/")
@@ -96,10 +106,7 @@ def too_big(error):
 @app.route("/save", methods=["POST"])
 def save():
     """Runs when you click Save."""
-    cv = {field: request.form.get(field, "").strip() for field in SIMPLE_FIELDS}
-    cv["jobs"] = read_group("job", JOB_FIELDS)
-    cv["education"] = read_group("edu", EDUCATION_FIELDS)
-    save_cv(cv)
+    save_cv(cv_from_form())
     return redirect(url_for("editor", saved=1))
 
 
@@ -112,6 +119,28 @@ def job_match():
     spec = request.form.get("spec", "").strip()[:20000]
     result, used_ai = check_job(load_cv(), spec) if spec else (None, False)
     return render_template("job_match.html", spec=spec, result=result, used_ai=used_ai)
+
+
+@app.route("/tailor", methods=["GET", "POST"])
+def tailor():
+    """Make a copy of the CV for one job. The saved CV is not changed."""
+    spec = request.form.get("spec", "").strip()[:20000]
+    if not spec or not CV_FILE.exists():
+        return redirect(url_for("job_match"))
+    result = tailor_cv(load_cv(), spec)
+    return render_template("tailor.html", cv=result["cv"], result=result, layouts=LAYOUTS)
+
+
+@app.route("/export/<kind>", methods=["POST"])
+def export(kind):
+    """Turn what is in the form right now into a Word or PDF file."""
+    builders = {"docx": build_word, "pdf": build_pdf}
+    layout = request.form.get("layout", "standard")
+    if kind not in builders or layout not in LAYOUTS:
+        abort(404)
+    cv = cv_from_form()
+    return send_file(builders[kind](cv, layout), as_attachment=True,
+                     download_name=file_name(cv, request.form.get("job_title", ""), kind))
 
 
 @app.route("/<page>")

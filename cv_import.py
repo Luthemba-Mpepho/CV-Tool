@@ -29,12 +29,14 @@ HEADINGS = {
                    "awards", "volunteering", "volunteer experience", "training", "courses",
                    "professional development", "certifications and training",
                    "personal details", "personal information", "additional information", "contact",
-                   "contact details", "contact information", "publications", "memberships"],
+                   "contact details", "contact information", "publications", "memberships", "leadership",
+                   "extracurricular activities", "honours", "recognition"],
 }
 CONTACT_HEADINGS = ["personal details", "personal information", "contact", "contact details", "contact information"]
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+\w")
 PHONE = re.compile(r"(?<!\d)\+?\(?\d[\d\s()-]{7,16}\d(?!\d)")
+ID_NUMBER = re.compile(r"(?<!\d)\d{6} ?\d{4} ?\d{2} ?\d(?!\d)")  # a South African ID: 13 digits
 MONTH = r"(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?\s+|\d{1,2}[/.]|)"
 YEAR = r"(?:19|20)\d{2}"
 END = rf"(?:{MONTH}{YEAR}|present|current|now|to date|date|ongoing)"
@@ -100,16 +102,23 @@ def clean(line):
     return line.lstrip(BULLETS + " \t").strip()
 
 
-def tidy(lines):
+def tidy(lines, from_pdf=False):
     """Squash odd spaces and re-join sentences that a PDF split over two lines."""
-    result = []
+    # In a PDF, a line that runs to the right-hand edge usually carries on below
+    lengths = sorted(len(line) for line in lines)
+    full_line = lengths[int(len(lengths) * 0.9)] * 0.75 if from_pdf and lengths else 0
+    result, last_length = [], 0
     for line in lines:
         line = re.sub(r"[ \xa0]+", " ", line.replace("\u200b", "")).strip()
         if not line:
             continue
+        carries_on = (from_pdf and result and last_length > max(full_line, 50)
+                      and not re.search(r"[.!?:|@]$|@", result[-1]) and not is_bullet(line)
+                      and not find_heading(line)[0] and not DATE_RANGE.search(line + " " + result[-1]))
+        last_length = len(line)
         if result and result[-1] in BULLETS:  # a bullet left alone on its own line
             result[-1] += " " + line
-        elif result and len(result[-1]) > 50 and line[0].islower() and "@" not in line:
+        elif carries_on or (result and len(result[-1]) > 50 and line[0].islower() and "@" not in line):
             result[-1] += " " + line
         else:
             result.append(line)
@@ -122,14 +131,25 @@ def find_heading(line):
     for section, names in HEADINGS.items():
         if text in names:
             return section, text
+    # 'Skills and expertise': both halves are headings we know
+    halves = text.split(" and ")
+    if len(halves) == 2:
+        sections = [next((s for s, names in HEADINGS.items() if half in names), None) for half in halves]
+        if all(sections):
+            return sections[0], text
     return None, text
 
 
 # ---------- Step 3: sort the lines into boxes ----------
 
+def trim(text):
+    text = text.strip(" ,|–—-\t")
+    return text if text.count("(") == text.count(")") else text.strip("() ")
+
+
 def split_parts(text):
     """'Agent | 1-Grid' or 'Agent, 1-Grid' -> ['Agent', '1-Grid']"""
-    parts = [p.strip(" ,|–—-()\t") for p in re.split(r"\s*[|•·\t]\s*|\s+[–—-]\s+|\s{3,}", text)]
+    parts = [trim(p) for p in re.split(r"\s*[|•·\t]\s*|\s+[–—-]\s+|\s{3,}", text)]
     parts = [p for p in parts if p]
     if len(parts) == 1:
         parts = [p.strip() for p in re.split(r",\s+|\s+at\s+", parts[0], maxsplit=1) if p.strip()]
@@ -146,6 +166,12 @@ def read_entries(lines, date_pattern):
             target.append(line)
             continue
         parts = split_parts((line[:match.start()] + " | " + line[match.end():]).strip(" |"))
+        # 'Sales Consultant — Liberty' on one line, then 'Cape Town, Jan 2022 – Aug 2023' on the next
+        above = split_parts(target[-1]) if target and not is_bullet(target[-1]) else []
+        if len(parts) >= 2 and len(above) >= 2 and len(target[-1]) <= 90 and not target[-1].endswith(".") \
+                and ROLE_WORDS.search(target[-1]) and not ROLE_WORDS.search(" ".join(parts)):
+            target.pop()
+            parts = above + parts
         # The title and company are often on the lines just above the date
         while len(parts) < 2 and target and not is_bullet(target[-1]) \
                 and len(target[-1]) <= 80 and not target[-1].endswith("."):
@@ -194,7 +220,14 @@ def read_education(lines):
 def read_top(lines, cv):
     """The top of a CV: name, title and contact details."""
     leftover = []
+    # Some PDFs glue the name to the title: 'THANDI NKOSISupport Agent'
+    lines = [part for line in lines for part in re.sub(
+        r"^([A-Z][A-Z'’-]+(?: [A-Z][A-Z'’-]+)+)(?=[A-Z][a-z])", r"\1\n", line).split("\n")]
     for line in lines:
+        # An ID number is the person's choice to share, so it stays on the CV (and isn't a phone number)
+        for match in re.findall(r"(?:(?:SA |RSA )?(?:ID|identity)(?: number| no\.?| nr)?\s*:?\s*)?" + ID_NUMBER.pattern, line, re.I):
+            leftover.append(f"ID number: {ID_NUMBER.search(match)[0]}")
+            line = line.replace(match, "|")
         for label, field in (("email", EMAIL), ("phone", PHONE)):
             match = field.search(line)
             if match:
@@ -211,7 +244,7 @@ def read_top(lines, cv):
                 continue
             elif re.match(r"(full )?names?\s*:", part, re.I):
                 cv["name"] = part.split(":", 1)[1].strip()
-            elif not cv["name"] and len(part.split()) <= 5 and not re.search(r"[\d:/]", part):
+            elif not cv["name"] and len(part.split()) <= 5 and not re.search(r"[\d:/,]", part):
                 cv["name"] = part.title() if part.isupper() else part
             elif len(part) > 90:
                 cv["summary"] = (cv["summary"] + "\n" + part).strip()
@@ -224,10 +257,10 @@ def read_top(lines, cv):
     return leftover
 
 
-def sort_lines(lines):
+def sort_lines(lines, from_pdf=False):
     sections = {name: [] for name in HEADINGS}
     top, extra, current = [], [], "top"
-    for line in tidy(lines):
+    for line in tidy(lines, from_pdf):
         section, heading = find_heading(line)
         if heading in CONTACT_HEADINGS:
             current = "top"
@@ -278,4 +311,4 @@ def import_cv(file, filename):
     if len(" ".join(lines)) < 40:
         raise ImportProblem("We couldn't find any text in that file. If it's a scan or a photo, "
                             "try the Word version, or fill in the form instead.")
-    return sort_lines(lines)
+    return sort_lines(lines, from_pdf=kind == "pdf")

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Your CV for this job{% endblock %}
+
+{% block action %}
+<button class="save" form="tailor-form" formaction="{{ url_for('export', kind='docx') }}">Download Word</button>
+<button form="tailor-form" formaction="{{ url_for('export', kind='pdf') }}">Download PDF</button>
+{% endblock %}
+
+{% block content %}
+{% if result.used_ai %}
+<div class="panel verdict good">
+  <h2>{{ result.job_title or "Your new CV is ready" }}</h2>
+  <p>Read it through before you send it. You can change anything below, then download it.
+    Your saved CV hasn't changed, and this copy isn't saved, so download it before you leave this page.</p>
+  <ul>{% for change in result.changes %}<li>{{ change }}</li>{% endfor %}</ul>
+</div>
+{% else %}
+<p class="problem" role="alert">The AI isn't connected or didn't answer, so this is your saved CV without any changes. You can edit and download it, or go back and try again.</p>
+{% endif %}
+
+{% if result.check %}
+<div class="panel verdict possible">
+  <h2>Please check these words</h2>
+  <p>They're in this version but not in your saved CV: <strong>{{ result.check | join(", ") }}</strong>.
+    Keep them only if they're true.</p>
+</div>
+{% endif %}
+
+{% if not cv.name or not cv.skills %}
+<p class="check panel-gap">Your {{ "name" if not cv.name else "Skills box" }} is empty. Fill it in below, or <a href="{{ url_for('editor') }}">fix it in My CV</a> so it's right for every job.</p>
+{% endif %}
+
+{% if result.gaps %}
+<div class="panel">
+  <h2>What we left out</h2>
+  <p>The job asks for these, but your CV doesn't show them, so we didn't add them. If you've done one, add it in your own words.</p>
+  <ul>{% for gap in result.gaps %}<li>{{ gap }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<form id="tailor-form" method="post" action="{{ url_for('export', kind='docx') }}" class="panel-gap">
+  <input type="hidden" name="job_title" value="{{ result.job_title }}">
+
+  <fieldset class="panel">
+    <legend>Choose a layout</legend>
+    <p>All four are clean, single-column CVs. If you're not sure, stay with the recommended one.</p>
+    <div class="layouts">
+      {% for key, look in layouts.items() %}
+      <label class="layout" style="--look: #{{ look.colour }}">
+        <input type="radio" name="layout" value="{{ key }}" {% if look.recommended %}checked{% endif %}>
+        <span class="sheet {{ "centred" if look.centred }}" aria-hidden="true"><b>Your name</b>
+          {% for part in look.order %}<i>{{ part }}</i>{% endfor %}</span>
+        <strong>{{ look.name }}</strong>
+        {% if look.recommended %}<span class="tag yes">Recommended</span>{% endif %}
+        <span class="about">{{ look.about }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <p>Then use the buttons at the top. PDF looks the same on every device. Choose Word if the job asks for it, or if you want to edit it later.</p>
+  </fieldset>
+
+  {% include "cv_fields.html" %}
+</form>
+{% endblock %}
