@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Job match{% endblock %}
+
+{% block content %}
+{% if result %}
+{% set labels = {"yes": "Yes", "partly": "Partly", "no": "Not found"} %}
+<div class="panel verdict {{ result.verdict }}" id="result">
+  <h2>{{ result.title }}</h2>
+  <p>{{ result.message }}</p>
+  {% if result.verdict != "unsure" %}
+  <p class="counts"><b>{{ result.counts.yes }}</b> yes, <b>{{ result.counts.partly }}</b> partly and
+    <b>{{ result.counts.no }}</b> not found, out of {{ result.total }}.</p>
+  {% endif %}
+</div>
+
+{% for heading, items in result.groups if items %}
+<div class="panel">
+  <h2>{{ heading }}</h2>
+  <ul class="checks">
+    {% for item in items %}
+    <li><span class="tag {{ item.answer }}">{{ labels[item.answer] }}</span>
+      <div><strong>{{ item.text }}</strong><br>{{ item.why }}</div></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endfor %}
+
+{% if result.ask %}
+<div class="panel">
+  <h2>Only you can answer these</h2>
+  <p>Your CV can't tell us, so check them yourself before you apply.</p>
+  <ul>{% for item in result.ask %}<li>{{ item }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="panel">
+  <h2>What to do next</h2>
+  <p>We can only see what your CV says. If you've done something marked "Partly" or "Not found",
+    <a href="{{ url_for('editor') }}">add it to your CV</a> and check again. If you haven't, leave it out.</p>
+  <p class="note">{% if used_ai %}Checked by AI. It can make mistakes, so use your own judgement too.
+    {% else %}Checked with the simple word check, because the AI isn't connected. It can miss things that are worded differently.{% endif %}</p>
+</div>
+{% endif %}
+
+<form class="panel" action="{{ url_for('job_match') }}#result" method="post" id="match-form">
+  <h2>{{ "Check another job" if result else "Is this job a good fit for you?" }}</h2>
+  <p>Paste the whole job spec. We'll compare it with your saved CV and give you an honest answer.</p>
+  <label>Job spec <textarea name="spec" rows="14" required>{{ spec }}</textarea></label>
+  <button class="save">Check my fit</button>
+</form>
+
+<script>
+  // The AI can take a few seconds, so show that something is happening
+  document.getElementById("match-form").addEventListener("submit", function () {
+    const button = this.querySelector("button");
+    button.textContent = "Checking...";
+    button.disabled = true;
+  });
+</script>
+{% endblock %}

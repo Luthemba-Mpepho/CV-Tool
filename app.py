@@ -3,6 +3,7 @@ from pathlib import Path
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 
+from ai_match import check_job
 from cv_import import ImportProblem, import_cv
 
 app = Flask(__name__)
@@ -21,8 +22,6 @@ EDUCATION_FIELDS = ["qualification", "school", "dates"]
 # Pages we have not built yet: web address -> menu name and what it will do.
 # When we build one, we take it out of here and give it its own route.
 COMING_SOON = {
-    "job-match": ("Job match", "Paste a job spec and get an honest answer on how well your CV fits."),
-    "download": ("Download CV", "Get your CV as a Word or PDF file."),
     "applications": ("My applications", "Mark each job as applied, hired or rejected, and keep count."),
     "employers": ("Employer reviews", "Verified, anonymous reviews from people who really worked there."),
 }
@@ -102,6 +101,17 @@ def save():
     cv["education"] = read_group("edu", EDUCATION_FIELDS)
     save_cv(cv)
     return redirect(url_for("editor", saved=1))
+
+
+@app.route("/job-match", methods=["GET", "POST"])
+def job_match():
+    """Paste a job spec (GET shows the box, POST checks it) and get an honest answer."""
+    if not CV_FILE.exists():
+        return render_template("start.html", has_cv=False,
+                               problem="Add your CV first, then we can compare it with a job.")
+    spec = request.form.get("spec", "").strip()[:20000]
+    result, used_ai = check_job(load_cv(), spec) if spec else (None, False)
+    return render_template("job_match.html", spec=spec, result=result, used_ai=used_ai)
 
 
 @app.route("/<page>")

@@ -94,3 +94,20 @@ button:hover, .button:hover { background: #d3e2ea; }
   main { padding: 20px 14px 48px; }
   section { padding: 22px 18px; }
 }
+
+/* Job match */
+html { scroll-padding-top: 97px; }  /* so the top bar does not cover the answer */
+.panel + .panel, .panel + form { margin-top: 24px; }
+.choices .panel + .panel { margin-top: 0; }
+form.panel label { margin-top: 18px; }
+.verdict h2 { font-size: 1.5rem; }
+.verdict.good { background: rgb(214 238 222 / 80%); }
+.verdict.possible { background: rgb(253 243 215 / 85%); }
+.checks { margin: 14px 0 0; padding: 0; list-style: none; }
+.checks li { display: flex; gap: 16px; padding: 14px 0; border-top: 1px solid rgb(34 50 61 / 12%); }
+.tag { flex: none; align-self: flex-start; width: 92px; padding: 3px 0; border-radius: 99px; font-size: 0.85rem; font-weight: 600; text-align: center; }
+.tag.yes { background: #cfe9d8; color: #1c4a31; }
+.tag.partly { background: #fbeabb; color: #5c4813; }
+.tag.no { background: #e1e6ea; color: #3c4a54; }
+.note { font-size: 0.92rem; }
+button:disabled { opacity: 0.7; cursor: wait; }
