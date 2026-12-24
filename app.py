@@ -1,11 +1,116 @@
-from flask import Flask
+import json
+from pathlib import Path
+
+from flask import Flask, abort, redirect, render_template, request, url_for
+
+from cv_import import ImportProblem, import_cv
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # biggest upload we accept: 5 MB
+
+# Your CV is saved in this file, next to app.py
+CV_FILE = Path(__file__).parent / "cv_data.json"
+
+# The simple boxes on the form (one answer each)
+SIMPLE_FIELDS = ["name", "title", "email", "phone", "location", "summary", "skills", "additional"]
+
+# The boxes that repeat: one set for each job, one set for each qualification
+JOB_FIELDS = ["role", "company", "dates", "duties"]
+EDUCATION_FIELDS = ["qualification", "school", "dates"]
+
+# Pages we have not built yet: web address -> menu name and what it will do.
+# When we build one, we take it out of here and give it its own route.
+COMING_SOON = {
+    "job-match": ("Job match", "Paste a job spec and get an honest answer on how well your CV fits."),
+    "download": ("Download CV", "Get your CV as a Word or PDF file."),
+    "applications": ("My applications", "Mark each job as applied, hired or rejected, and keep count."),
+    "employers": ("Employer reviews", "Verified, anonymous reviews from people who really worked there."),
+}
+
+
+@app.context_processor
+def menu():
+    """Give every page the list it needs to draw the left-hand menu."""
+    return {"coming_soon": COMING_SOON}
+
+
+def load_cv():
+    """Read the saved CV. If nothing is saved yet, start with a blank one."""
+    if CV_FILE.exists():
+        return json.loads(CV_FILE.read_text(encoding="utf-8"))
+    blank = {field: "" for field in SIMPLE_FIELDS}
+    blank["jobs"] = []
+    blank["education"] = []
+    return blank
+
+
+def save_cv(cv):
+    """Write the CV to the file."""
+    CV_FILE.write_text(json.dumps(cv, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def read_group(prefix, fields):
+    """Collect repeating boxes, e.g. every job, into a list. Skips empty ones."""
+    columns = [request.form.getlist(f"{prefix}_{field}") for field in fields]
+    entries = []
+    for values in zip(*columns):
+        entry = {field: value.strip() for field, value in zip(fields, values)}
+        if any(entry.values()):
+            entries.append(entry)
+    return entries
 
 
 @app.route("/")
-def home():
-    return "<h1>CV Tool</h1><p>It works!</p>"
+def editor():
+    """Show the form, filled in with whatever is saved. New here? Go to the start page."""
+    if not CV_FILE.exists() and not request.args.get("new"):
+        return redirect(url_for("start"))
+    return render_template("editor.html", cv=load_cv(), saved=request.args.get("saved"))
+
+
+@app.route("/start")
+def start():
+    """Two choices: import a CV you already have, or fill in the form."""
+    return render_template("start.html", has_cv=CV_FILE.exists())
+
+
+@app.route("/import", methods=["POST"])
+def import_file():
+    """Read the uploaded CV and show it in the form. Nothing is saved until you click Save."""
+    file = request.files.get("cv_file")
+    try:
+        if not file or not file.filename:
+            raise ImportProblem("Please choose a file first.")
+        cv = import_cv(file.stream, file.filename)
+    except ImportProblem as problem:
+        return render_template("start.html", has_cv=CV_FILE.exists(), problem=problem), 400
+    return render_template("editor.html", cv=cv, imported=True)
+
+
+@app.errorhandler(413)
+def too_big(error):
+    """Runs when someone uploads a file over the size limit."""
+    problem = "That file is too big. The limit is 5 MB."
+    return render_template("start.html", has_cv=CV_FILE.exists(), problem=problem), 413
+
+
+@app.route("/save", methods=["POST"])
+def save():
+    """Runs when you click Save."""
+    cv = {field: request.form.get(field, "").strip() for field in SIMPLE_FIELDS}
+    cv["jobs"] = read_group("job", JOB_FIELDS)
+    cv["education"] = read_group("edu", EDUCATION_FIELDS)
+    save_cv(cv)
+    return redirect(url_for("editor", saved=1))
+
+
+@app.route("/<page>")
+def coming_soon(page):
+    """Placeholder for the menu items we have not built yet."""
+    if page not in COMING_SOON:
+        abort(404)
+    title, description = COMING_SOON[page]
+    return render_template("coming_soon.html", page=page, title=title, description=description)
 
 
 if __name__ == "__main__":

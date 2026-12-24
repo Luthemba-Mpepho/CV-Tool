@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}My CV{% endblock %}
+
+{% block action %}{% if has_cv %}<a class="button" href="{{ url_for('editor') }}">Back to my CV</a>{% endif %}{% endblock %}
+
+{% block content %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+
+<div class="choices">
+  <form class="panel" action="{{ url_for('import_file') }}" method="post" enctype="multipart/form-data">
+    <h2>I already have a CV</h2>
+    <p>Choose your file and we'll fill in the form for you. You just check it.</p>
+    <label>Word or PDF, up to 5 MB
+      <input type="file" name="cv_file" accept=".docx,.pdf" required></label>
+    <button class="save">Import my CV</button>
+  </form>
+
+  <div class="panel">
+    <h2>{{ "Fix my saved CV" if has_cv else "I don't have one yet" }}</h2>
+    <p>{{ "Open the form with everything you saved last time." if has_cv else "Follow the form step by step. Fill in what you have and leave the rest blank." }}</p>
+    <a class="button" href="{{ url_for('editor', new=1) }}">{{ "Open my CV" if has_cv else "Fill it in myself" }}</a>
+  </div>
+</div>
+{% endblock %}

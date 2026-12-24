@@ -1,0 +1,6 @@
+# Your personal CV details stay on your laptop, never on GitHub
+cv_data.json
+
+# Python leftovers
+.venv/
+__pycache__/
