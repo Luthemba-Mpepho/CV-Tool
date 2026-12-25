@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}My account{% endblock %}
+
+{% block content %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+<div class="panel">
+  <h2>{{ g.user.email }}</h2>
+  <p>To change your password, we send a code to your email first. It also logs you out everywhere else.</p>
+  <p><a class="button" href="{{ url_for('account.forgot') }}">Change my password</a></p>
+</div>
+
+<details class="panel" {{ "open" if problem }}>
+  <summary>Delete my account</summary>
+  <p>This deletes your account, your CV and your applications for good. Download any CV you want to keep first.
+    Employer reviews aren't linked to your account, so remove those with your private key.</p>
+  <form method="post">
+    <label>Your password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="remove">Delete everything</button>
+  </form>
+</details>
+{% endblock %}

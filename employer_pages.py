@@ -2,8 +2,9 @@
 from flask import Blueprint, abort, current_app, redirect, render_template, request, session, url_for
 
 import reviews
+from codes import CodeProblem, check_code, fingerprint, new_code, send_code
 from reviews import RATINGS, ReviewProblem
-from work_email import EmailProblem, company_domain, fingerprint, send_code
+from work_email import EmailProblem, company_domain
 
 pages = Blueprint("employers", __name__, url_prefix="/employers")
 
@@ -39,13 +40,12 @@ def review():
             if not name:
                 raise ReviewProblem("Please fill in the company name.")
             person = fingerprint(email)
-            code = reviews.start_check(person)
-            emailed = send_code(email, code, testing=current_app.debug)
+            emailed = send_code(email, new_code(person), testing=current_app.debug)
             # The first review of a domain sets its name, so everyone's reviews end up together
             session["review"] = {"person": person, "domain": domain, "confirmed": False, "emailed": emailed,
                                  "company": reviews.company_name(domain) or name}
             return redirect(url_for("employers.code"))
-        except (EmailProblem, ReviewProblem) as error:
+        except (CodeProblem, EmailProblem, ReviewProblem) as error:
             problem = error
     return render_template("review_start.html", problem=problem, form=request.form)
 
@@ -58,13 +58,14 @@ def code():
         return redirect(url_for("employers.review"))
     if request.method == "POST":
         try:
-            if reviews.check_code(details["person"], words("code", 20)):
+            if check_code(details["person"], words("code", 20)):
                 session["review"] = dict(details, confirmed=True)
                 return redirect(url_for("employers.write"))
             problem = "That's not the right code. Please check it and try again."
-        except ReviewProblem as error:
+        except CodeProblem as error:
             problem = error
-    return render_template("review_code.html", details=details, problem=problem)
+    return render_template("code.html", problem=problem, emailed=details["emailed"],
+                           sent_to=f"your address at {details['domain']}", again=url_for("employers.review"))
 
 
 @pages.route("/review/write", methods=["GET", "POST"])

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ "Create an account" if new else "Forgot password" }}{% endblock %}
+
+{% block content %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+<form class="panel" method="post">
+  <h2>{{ "What's your email address?" if new else "Choose a new password" }}</h2>
+  <p>{{ "We'll send you a code to check that it's yours. Then you choose a password." if new else "Type in the email you signed up with. We'll send you a code first, to check that it's you." }}</p>
+  <label>Email <input name="email" type="email" maxlength="200" autocomplete="username" value="{{ form.email }}" required></label>
+  <button class="save">Send me a code</button>
+  <a class="button" href="{{ url_for('account.login') }}">Back to log in</a>
+</form>
+{% endblock %}

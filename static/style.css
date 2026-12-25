@@ -191,3 +191,13 @@ section:has([value="name"]:checked) .named { display: grid; }
   .rating legend { width: 100%; }
   .panel { padding: 22px 18px; }
 }
+
+/* Accounts */
+nav { display: flex; flex-direction: column; }
+.me { margin-top: auto; }
+.me button { width: 100%; padding: 11px 14px; background: none; color: var(--text); font-weight: 400; text-align: left; }
+.me button:hover { background: var(--glass-inner); }
+@media (max-width: 700px) {
+  nav { flex-direction: row; }
+  .me { display: flex; flex: none; margin: 0; }
+}

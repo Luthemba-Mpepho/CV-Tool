@@ -10,13 +10,11 @@ import hashlib
 import re
 import secrets
 import sqlite3
-import time
 from contextlib import closing
 from datetime import date
 from pathlib import Path
 
 from cv_import import EMAIL, PHONE
-from work_email import TRIES, expiry, fingerprint, new_code
 
 DATABASE = Path(__file__).parent / "reviews.db"
 RATINGS = {"overall": "Overall", "management": "Management", "colleagues": "Colleagues", "pay": "Pay and benefits"}
@@ -32,10 +30,6 @@ CREATE TABLE IF NOT EXISTS reviews (
     remove_key TEXT NOT NULL
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS reviewers (person TEXT PRIMARY KEY) WITHOUT ROWID;
-CREATE TABLE IF NOT EXISTS codes (
-    person TEXT PRIMARY KEY, code TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL,
-    sent INTEGER NOT NULL, last_sent INTEGER NOT NULL
-);
 """
 
 # Signs that a review names a person. It won't catch everything, so the form asks people not to as well.
@@ -52,37 +46,6 @@ def open_database():
     connection.row_factory = sqlite3.Row
     connection.executescript(TABLES)
     return closing(connection)
-
-
-# ---------- Confirming a work email ----------
-
-def start_check(person):
-    """Make a code for this person. Limits how often, so nobody can flood someone's inbox."""
-    now, code = int(time.time()), new_code()
-    with open_database() as db:
-        db.execute("DELETE FROM codes WHERE last_sent < ?", (now - 3600,))
-        old = db.execute("SELECT * FROM codes WHERE person = ?", (person,)).fetchone()
-        if old and now - old["last_sent"] < 60:
-            raise ReviewProblem("We just sent a code. Please wait a minute before asking for another one.")
-        if old and old["sent"] >= 5:
-            raise ReviewProblem("That's too many codes for one address. Please try again in an hour.")
-        db.execute("INSERT OR REPLACE INTO codes VALUES (?, ?, ?, 0, ?, ?)",
-                   (person, fingerprint(person + code), expiry(), (old["sent"] if old else 0) + 1, now))
-        db.commit()
-    return code
-
-
-def check_code(person, code):
-    """True if the code is right. Five wrong tries and the code stops working."""
-    with open_database() as db:
-        row = db.execute("SELECT * FROM codes WHERE person = ?", (person,)).fetchone()
-        if not row or row["expires"] < time.time() or row["tries"] >= TRIES:
-            raise ReviewProblem("That code doesn't work any more. Please ask for a new one.")
-        right = secrets.compare_digest(row["code"], fingerprint(person + re.sub(r"\D", "", code)))
-        # A used code is switched off, but we remember it was sent so the limits above still count
-        db.execute("UPDATE codes SET tries = ? WHERE person = ?", (TRIES if right else row["tries"] + 1, person))
-        db.commit()
-    return right
 
 
 # ---------- Writing and removing a review ----------

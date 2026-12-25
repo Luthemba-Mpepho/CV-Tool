@@ -11,13 +11,23 @@
 {# The left-hand menu. Every page shares this file, so we only write it once. #}
 <nav aria-label="Main menu">
   <p class="brand">CV Tool</p>
+  {% if g.user %}
   <a href="{{ url_for('editor') }}" {% if request.endpoint in ["editor", "start", "import_file"] %}aria-current="page"{% endif %}>My CV</a>
   <a href="{{ url_for('job_match') }}" {% if request.endpoint in ["job_match", "tailor"] %}aria-current="page"{% endif %}>Job match</a>
   <a href="{{ url_for('my_applications') }}" {% if request.endpoint == "my_applications" %}aria-current="page"{% endif %}>My applications</a>
+  {% else %}
+  <a href="{{ url_for('account.login') }}" {% if request.blueprint == "account" %}aria-current="page"{% endif %}>Log in</a>
+  {% endif %}
   <a href="{{ url_for('employers.home') }}" {% if request.blueprint == "employers" %}aria-current="page"{% endif %}>Employer reviews</a>
   {% for address, (name, _) in coming_soon.items() %}
   <a href="{{ url_for('coming_soon', page=address) }}" {% if page == address %}aria-current="page"{% endif %}>{{ name }} <small>Soon</small></a>
   {% endfor %}
+  {% if g.user %}
+  <div class="me">
+    <a href="{{ url_for('account.account') }}" {% if request.endpoint == "account.account" %}aria-current="page"{% endif %}>My account</a>
+    <form action="{{ url_for('account.logout') }}" method="post"><button>Log out</button></form>
+  </div>
+  {% endif %}
 </nav>
 
 <div class="page">

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+{% if deleted %}<p class="saved" role="status">Your account, CV and applications have been deleted.</p>{% endif %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+
+<div class="choices">
+  <form class="panel" action="{{ url_for('account.login') }}" method="post">
+    <h2>Welcome back</h2>
+    <label>Email <input name="email" type="email" autocomplete="username" value="{{ form.email }}" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="save">Log in</button>
+    <p class="note"><a href="{{ url_for('account.forgot') }}">Forgot password?</a></p>
+  </form>
+
+  <div class="panel">
+    <h2>New here?</h2>
+    <p>Import your CV, see how well it fits a job, and make a version for each one you apply to.</p>
+    <a class="button" href="{{ url_for('account.join') }}">Create an account</a>
+  </div>
+</div>
+{% endblock %}
