@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Teammate reviews{% endblock %}
+
+{% block content %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if not name %}<p class="check">Your teammates will see your name on the invite, so <a href="{{ url_for('editor') }}">add it to your CV</a> first.</p>{% endif %}
+
+{% if totals.total %}
+<div class="panel">
+  <h2>{{ totals.average ~ " out of 5" if totals.shown else "No reviews shown yet" }}</h2>
+  <p>Employers can see {{ totals.shown }} of your {{ totals.total }} review{{ "" if totals.total == 1 else "s" }}. New ones stay hidden until you show them.</p>
+  {% if share %}
+  <label>Link for employers <input value="{{ url_for('team.shared', link=share, _external=True) }}" readonly class="copy"></label>
+  {% endif %}
+  <form action="{{ url_for('team.share') }}" method="post">
+    <button name="on" value="{{ "no" if share else "yes" }}" class="{{ "" if share else "save" }}">{{ "Turn off this link" if share else "Make a link for employers" }}</button>
+  </form>
+</div>
+{% endif %}
+
+{% for project in projects %}
+<article class="panel project">
+  <h2>{{ project.name }}</h2>
+  <p>{{ project.company }}</p>
+  {% if project.about %}<p class="written">{{ project.about }}</p>{% endif %}
+  <label>Send this link to people who worked on it with you
+    <input value="{{ url_for('team.invited', link=project.link, _external=True) }}" readonly class="copy"></label>
+  <p class="note">Only people with an email ending in @{{ project.domain }} can write a review.</p>
+
+  {% for review in project.reviews %}
+  <div class="card review" id="review-{{ review.id }}">
+    {% include "team_review.html" %}
+    <form action="{{ url_for('team.show_review', number=review.id) }}" method="post">
+      <span class="note">{{ "Employers can see this." if review.shown else "Hidden: only you can see this." }}</span>
+      <button name="show" value="{{ "no" if review.shown else "yes" }}">{{ "Hide" if review.shown else "Show to employers" }}</button>
+    </form>
+  </div>
+  {% endfor %}
+  <form action="{{ url_for('team.remove_project', number=project.id) }}" method="post" class="remove-project">
+    <button class="remove">Remove this project{{ " and its reviews" if project.reviews }}</button>
+  </form>
+</article>
+{% endfor %}
+
+<details class="panel" {{ "open" if problem or not projects }}>
+  <summary>Add a project</summary>
+  <p>Choose something you worked on with other people. They confirm their work email, give you stars and write about what you did.</p>
+  <form method="post">
+    <div class="row">
+      <label>Project <input name="name" maxlength="100" value="{{ form.name }}" placeholder="Website move for 200 clients" required></label>
+      <label>Company <input name="company" maxlength="100" value="{{ form.company }}" required></label>
+    </div>
+    <label>Work email ending <input name="domain" maxlength="200" value="{{ form.domain }}" placeholder="acme.co.za" required></label>
+    <label>What you did on it (optional) <textarea name="about" rows="3" maxlength="500">{{ form.about }}</textarea></label>
+    <p class="note first">Leave out anything your employer wouldn't want shared, such as client names.</p>
+    <button class="save">Add project</button>
+  </form>
+</details>
+
+<script>
+  document.querySelectorAll(".copy").forEach(function (box) {
+    box.addEventListener("focus", function () { box.select(); });
+  });
+  document.querySelectorAll(".remove-project").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      if (!confirm("Remove this project and all its reviews? You can't undo this.")) event.preventDefault();
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Review {{ name }}{% endblock %}
+
+{% block content %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>
+{% else %}<p class="saved" role="status">Your work email at {{ project.domain }} is confirmed.</p>{% endif %}
+
+<form method="post">
+  <section>
+    <h2>{{ project.name }}</h2>
+    <div>
+      <fieldset class="stars"><legend>How was it working with {{ name }}?</legend>
+        {% for number in range(1, 6) %}
+        <label title="{{ number }} out of 5"><input type="radio" name="rating" value="{{ number }}" aria-label="{{ number }} out of 5" required {{ "checked" if form.rating == number|string }}><span aria-hidden="true">★</span></label>
+        {% endfor %}
+      </fieldset>
+      <label>You were their <select name="how">
+        {% for key, text in how.items() %}<option value="{{ key }}" {{ "selected" if form.how == key }}>{{ {"teammate": "teammate", "manager": "manager", "report": "team member, reporting to them", "client": "client"}[key] }}</option>{% endfor %}
+      </select></label>
+      <label>What did they do on this project, and how did it go? <textarea name="words" rows="5" maxlength="1500" required>{{ form.words }}</textarea></label>
+      <p class="note first">Be honest and stick to the work. {{ name }} will read this and can show it to employers.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Your name</h2>
+    <div>
+      <label class="choice"><input type="radio" name="show" value="name" {{ "checked" if form.show != "no" }}>
+        <span><strong>Show my name</strong><br>Employers trust a review more when they can see who wrote it.</span></label>
+      <label class="choice"><input type="radio" name="show" value="no" {{ "checked" if form.show == "no" }}>
+        <span><strong>Don't show my name</strong><br>{{ name }} won't be told who wrote it, but on a small team they may guess.</span></label>
+      <div class="named"><label>Your name <input name="name" maxlength="80" value="{{ form.name }}"></label></div>
+      <button class="save">Send my review</button>
+    </div>
+  </section>
+</form>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Review {{ name }}{% endblock %}
+
+{% block content %}
+{% if removed == "yes" %}<p class="saved" role="status">Your review has been removed.</p>{% endif %}
+{% if removed == "no" %}<p class="problem" role="alert">We couldn't find a review with that key. Please check it and try again.</p>{% endif %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+
+<div class="panel">
+  <h2>{{ name }} would like your review</h2>
+  <p>You worked together on <strong>{{ project.name }}</strong> at <strong>{{ project.company }}</strong>.</p>
+  {% if project.about %}<p class="written">{{ project.about }}</p>{% endif %}
+</div>
+
+{% if is_owner %}
+<p class="check panel-gap">This is what your teammates see. You can't review yourself, so send them the link.</p>
+{% else %}
+<form class="panel" method="post">
+  <h2>First, confirm where you work</h2>
+  <p>We'll send a code to your work email. We don't save the address, and {{ name }} won't see it.</p>
+  <label>Your work email <input name="email" type="email" maxlength="200" value="{{ form.email }}" placeholder="you@{{ project.domain }}" required></label>
+  <button class="save">Send me a code</button>
+</form>
+
+<details class="panel">
+  <summary>Remove a review you wrote for this project</summary>
+  <form action="{{ url_for('team.remove_review', link=project.link) }}" method="post">
+    <label>The private key you got when you wrote it <input name="key" required autocomplete="off"></label>
+    <button>Remove my review</button>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

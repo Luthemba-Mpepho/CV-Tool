@@ -201,3 +201,20 @@ nav { display: flex; flex-direction: column; }
   nav { flex-direction: row; }
   .me { display: flex; flex: none; margin: 0; }
 }
+
+/* Teammate reviews */
+.project label { margin-top: 18px; }
+.project > .remove-project { margin-top: 10px; }
+.review { margin: 16px 0 0; }
+.review p { margin: 4px 0 0; }
+.review form { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.stars-shown span { color: #a86a00; font-size: 1.25rem; letter-spacing: 0.08em; }
+.stars { margin: 0 0 18px; padding: 0; border: 0; }
+.stars legend { float: none; margin-bottom: 4px; font-size: 0.92rem; }
+.stars label { display: inline-block; margin: 0; cursor: pointer; }
+.stars input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.stars span { display: block; padding: 0 5px; color: #a3b0b8; font-size: 2.3rem; line-height: 1.2; }
+/* Fill the chosen star and every star before it */
+.stars label:has(:checked) span, .stars label:has(~ label :checked) span { color: #a86a00; }
+.stars :focus-visible + span { outline: 3px solid #9dbfd0; border-radius: 8px; }
+.panel > p + label { margin-top: 18px; }

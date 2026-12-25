@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Review {{ name }}{% endblock %}
+
+{% block content %}
+<div class="panel">
+{% if key %}
+  <h2>Thank you, {{ name }} can now see your review</h2>
+  <p>This is your private key. It's the only way to remove your review later, and we can't show it again, so save it somewhere safe.</p>
+  <p class="key">{{ key }}</p>
+  <p>To remove it, open the invite link again and type in the key.</p>
+{% else %}
+  <h2>You've already reviewed this project</h2>
+  <p>Each person can write one review for a project. To write a new one, remove the old one first with your private key.</p>
+  <p><a class="button" href="{{ url_for('team.invited', link=project.link) }}">Back to the invite</a></p>
+{% endif %}
+</div>
+{% endblock %}

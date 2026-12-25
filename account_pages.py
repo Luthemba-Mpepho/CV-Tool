@@ -10,7 +10,8 @@ from codes import CodeProblem, check_code, fingerprint, new_code, send_code
 pages = Blueprint("account", __name__)
 
 # Everyone can open these without logging in. Every other page needs an account.
-OPEN = {"account.login", "account.join", "account.forgot", "account.code", "account.password", "static"}
+OPEN = {"account.login", "account.join", "account.forgot", "account.code", "account.password", "static",
+        "team.invited", "team.code", "team.write", "team.remove_review", "team.shared"}
 
 
 @pages.before_app_request

@@ -15,6 +15,7 @@
   <a href="{{ url_for('editor') }}" {% if request.endpoint in ["editor", "start", "import_file"] %}aria-current="page"{% endif %}>My CV</a>
   <a href="{{ url_for('job_match') }}" {% if request.endpoint in ["job_match", "tailor"] %}aria-current="page"{% endif %}>Job match</a>
   <a href="{{ url_for('my_applications') }}" {% if request.endpoint == "my_applications" %}aria-current="page"{% endif %}>My applications</a>
+  <a href="{{ url_for('team.home') }}" {% if request.endpoint == "team.home" %}aria-current="page"{% endif %}>Teammate reviews</a>
   {% else %}
   <a href="{{ url_for('account.login') }}" {% if request.blueprint == "account" %}aria-current="page"{% endif %}>Log in</a>
   {% endif %}

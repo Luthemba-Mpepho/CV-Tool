@@ -34,6 +34,25 @@ CREATE TABLE IF NOT EXISTS applications (
     cv TEXT,                             -- the exact CV made for this job
     UNIQUE (user_id, token)
 );
+CREATE TABLE IF NOT EXISTS projects (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    link TEXT UNIQUE NOT NULL,           -- the hard-to-guess part of the invite link
+    name TEXT NOT NULL, company TEXT NOT NULL, domain TEXT NOT NULL, about TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS team_reviews (
+    id INTEGER PRIMARY KEY,
+    project_id INTEGER NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+    person TEXT NOT NULL,                -- a fingerprint of the reviewer's email, to stop double reviews
+    rating INTEGER NOT NULL, how TEXT NOT NULL, words TEXT NOT NULL,
+    name TEXT,                           -- empty when the reviewer chose not to show it
+    month TEXT NOT NULL, shown INTEGER NOT NULL, remove_key TEXT NOT NULL,
+    UNIQUE (project_id, person)
+);
+CREATE TABLE IF NOT EXISTS shares (
+    user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    link TEXT UNIQUE NOT NULL
+);
 CREATE TABLE IF NOT EXISTS codes (
     person TEXT PRIMARY KEY, code TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL,
     sent INTEGER NOT NULL, last_sent INTEGER NOT NULL

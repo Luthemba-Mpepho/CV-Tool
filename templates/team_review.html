@@ -1,0 +1,5 @@
+{# One review. Your own page and the employer's page both use this file. #}
+<p class="stars-shown"><span aria-hidden="true">{{ review.stars }}</span> <strong>{{ review.rating }} out of 5</strong></p>
+<p class="written">{{ review.words }}</p>
+<p class="note"><strong>{{ review.name or "Name not shown" }}</strong> · {{ review.how }} · {{ review.month }}
+  <span class="tag yes confirmed">Confirmed @{{ project.domain }}</span></p>

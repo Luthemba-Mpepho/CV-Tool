@@ -7,6 +7,7 @@ import smtplib
 import ssl
 import time
 from email.message import EmailMessage
+from email.utils import formataddr
 
 from database import run
 from settings import secret_key, setting
@@ -63,7 +64,7 @@ def send_code(email, code, testing):
         return False
 
     message = EmailMessage()
-    message["Subject"], message["From"], message["To"] = "Your CV Tool code", user, email
+    message["Subject"], message["From"], message["To"] = "Your CV Tool code", formataddr(("CV Tool", user)), email
     message.set_content(f"Your code is {code}\n\nIt works for {MINUTES} minutes. Type it in on CV Tool to confirm "
                         "your email address. We will never ask you for this code by phone or message.\n\n"
                         "If you didn't ask for this, you can ignore this email.\n")

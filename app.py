@@ -12,6 +12,7 @@ from cv_export import LAYOUTS, build_pdf, build_word, file_name
 from cv_import import ImportProblem, import_cv
 from employer_pages import pages as employer_pages
 from settings import secret_key, setting
+from team_pages import pages as team_pages
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # biggest upload we accept: 5 MB
@@ -21,6 +22,7 @@ app.config["SESSION_COOKIE_SECURE"] = bool(setting("WEBSITE_HOSTNAME"))  # on Az
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=14)  # then you log in again
 app.register_blueprint(account_pages)
 app.register_blueprint(employer_pages)
+app.register_blueprint(team_pages)
 
 # The simple boxes on the form (one answer each)
 SIMPLE_FIELDS = ["name", "title", "email", "phone", "location", "summary", "skills", "additional"]
