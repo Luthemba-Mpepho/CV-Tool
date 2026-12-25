@@ -2,7 +2,7 @@
 from flask import Blueprint, abort, current_app, redirect, render_template, request, session, url_for
 
 import reviews
-from codes import CodeProblem, check_code, fingerprint, new_code, send_code
+from codes import CodeProblem, check_code, fingerprint, send_code
 from reviews import RATINGS, ReviewProblem
 from work_email import EmailProblem, company_domain
 
@@ -40,7 +40,7 @@ def review():
             if not name:
                 raise ReviewProblem("Please fill in the company name.")
             person = fingerprint(email)
-            emailed = send_code(email, new_code(person), testing=current_app.debug)
+            emailed = send_code(email, person, testing=current_app.debug)
             # The first review of a domain sets its name, so everyone's reviews end up together
             session["review"] = {"person": person, "domain": domain, "confirmed": False, "emailed": emailed,
                                  "company": reviews.company_name(domain) or name}

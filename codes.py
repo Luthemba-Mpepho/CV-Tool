@@ -51,12 +51,20 @@ def check_code(person, code):
     return right
 
 
-def send_code(email, code, testing):
-    """Email the code. While testing on a laptop with no email set up, show it in the terminal instead.
+def send_code(email, person, testing):
+    """Make a code for this person and email it. Returns True if it was emailed, False in test mode."""
+    code = new_code(person)
+    try:
+        return deliver(email, code, testing)
+    except CodeProblem:
+        run("DELETE FROM codes WHERE person = ?", (person,))  # it never arrived, so don't count it
+        raise
 
-    Returns True if it was emailed.
-    """
-    server, user, password = setting("MAIL_SERVER"), setting("MAIL_USER"), setting("MAIL_PASSWORD")
+
+def deliver(email, code, testing):
+    """While testing on a laptop with no email set up, the code shows in the terminal instead."""
+    server, user = setting("MAIL_SERVER"), setting("MAIL_USER")
+    password = re.sub(r"\s", "", setting("MAIL_PASSWORD"))  # Google shows app passwords with spaces in them
     if not (server and user and password):
         if not testing:  # on the live site, showing the code anywhere else would defeat the check
             raise CodeProblem("We can't send codes right now. Please try again later.")
@@ -68,18 +76,39 @@ def send_code(email, code, testing):
     message.set_content(f"Your code is {code}\n\nIt works for {MINUTES} minutes. Type it in on CV Tool to confirm "
                         "your email address. We will never ask you for this code by phone or message.\n\n"
                         "If you didn't ask for this, you can ignore this email.\n")
-    port = int(setting("MAIL_PORT") or 465)
-    try:
-        if port == 465:
-            connection = smtplib.SMTP_SSL(server, port, timeout=20, context=ssl.create_default_context())
-        else:
-            connection = smtplib.SMTP(server, port, timeout=20)
-        with connection:
-            if port != 465:
-                connection.starttls(context=ssl.create_default_context())
-            connection.login(user, password)
-            connection.send_message(message)
-    except (OSError, smtplib.SMTPException) as error:
-        print(f"\n*** The code email didn't send.\n*** {type(error).__name__}: {error}\n", flush=True)
-        raise CodeProblem("We couldn't send the code. Check the address and try again.")
-    return True
+
+    # Mail servers listen on two ports, and some networks only let one of them through. Try both.
+    first = int(setting("MAIL_PORT") or 465)
+    reason = ""
+    for port in (first, 587 if first == 465 else 465):
+        try:
+            send_through(server, port, user, password, message)
+            return True
+        except smtplib.SMTPAuthenticationError as error:
+            note(port, error)
+            raise CodeProblem("We couldn't send the code, because our email account wouldn't let us sign in. "
+                              "Please tell the person who invited you.")
+        except smtplib.SMTPRecipientsRefused as error:
+            note(port, error)
+            raise CodeProblem("That email address didn't accept our message. Please check it and try again.")
+        except (OSError, smtplib.SMTPException) as error:
+            note(port, error)
+            reason += f" {port}: {type(error).__name__}."
+    raise CodeProblem(f"We couldn't reach our email service. Please try again in a few minutes. ({reason.strip()})")
+
+
+def note(port, error):
+    print(f"\n*** The code email didn't send on port {port}.\n*** {type(error).__name__}: {error}\n", flush=True)
+
+
+def send_through(server, port, user, password, message):
+    secure = ssl.create_default_context()
+    if port == 465:
+        connection = smtplib.SMTP_SSL(server, port, timeout=15, context=secure)
+    else:
+        connection = smtplib.SMTP(server, port, timeout=15)
+    with connection:
+        if port != 465:
+            connection.starttls(context=secure)
+        connection.login(user, password)
+        connection.send_message(message)

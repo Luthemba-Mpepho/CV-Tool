@@ -3,7 +3,7 @@ from flask import Blueprint, abort, current_app, g, redirect, render_template, r
 
 import teammates
 from accounts import load_cv
-from codes import CodeProblem, check_code, fingerprint, new_code, send_code
+from codes import CodeProblem, check_code, fingerprint, send_code
 from teammates import HOW, TeamProblem
 from work_email import EmailProblem, company_domain
 
@@ -86,7 +86,7 @@ def invited(link):
             if company_domain(email) != project["domain"]:
                 raise TeamProblem(f"Please use your work email at {project['company']}. It ends in @{project['domain']}.")
             person = fingerprint("team:" + email)
-            emailed = send_code(email, new_code(person), testing=current_app.debug)
+            emailed = send_code(email, person, testing=current_app.debug)
             session["team"] = {"link": link, "person": person, "confirmed": False, "emailed": emailed}
             return redirect(url_for("team.code", link=link))
         except (CodeProblem, EmailProblem, TeamProblem) as error:

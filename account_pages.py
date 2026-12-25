@@ -5,7 +5,7 @@ from flask import Blueprint, current_app, g, redirect, render_template, request,
 
 import accounts
 from accounts import AccountProblem
-from codes import CodeProblem, check_code, fingerprint, new_code, send_code
+from codes import CodeProblem, check_code, fingerprint, send_code
 from settings import anyone_can_join
 
 pages = Blueprint("account", __name__)
@@ -54,7 +54,7 @@ def ask_for_email(new):
         try:
             email = accounts.clean_email(request.form.get("email", ""))
             accounts.check_invited(email)
-            emailed = send_code(email, new_code(fingerprint("account:" + email)), testing=current_app.debug)
+            emailed = send_code(email, fingerprint("account:" + email), testing=current_app.debug)
             session["joining"] = {"email": email, "confirmed": 0, "emailed": emailed}
             return redirect(url_for("account.code"))
         except (AccountProblem, CodeProblem) as error:
