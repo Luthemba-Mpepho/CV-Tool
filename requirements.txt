@@ -14,3 +14,4 @@ python-dotenv==1.2.3
 reportlab==5.2.0
 pillow==13.0.0
 charset-normalizer==3.5.3
+gunicorn==27.0.1

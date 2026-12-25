@@ -3,11 +3,9 @@
 Employer reviews are kept in a separate file on purpose, so an anonymous review never sits next to
 the list of people who have accounts.
 """
-import sqlite3
-from contextlib import closing
-from pathlib import Path
+from storage import DATA, open_database
 
-DATABASE = Path(__file__).parent / "cvtool.db"
+DATABASE = DATA / "cvtool.db"
 
 # 'REFERENCES users ... ON DELETE CASCADE' ties each row to its owner: delete the account and it all goes
 TABLES = """
@@ -57,6 +55,10 @@ CREATE TABLE IF NOT EXISTS codes (
     person TEXT PRIMARY KEY, code TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL,
     sent INTEGER NOT NULL, last_sent INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ai_use (
+    user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    day TEXT NOT NULL, used INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS wrong_logins (person TEXT PRIMARY KEY, tries INTEGER NOT NULL, last_try INTEGER NOT NULL);
 """
 
@@ -67,10 +69,7 @@ def run(sql, values=()):
     The ? marks in the SQL keep what people type separate from the instruction itself,
     so nobody can sneak in commands of their own (that attack is called SQL injection).
     """
-    with closing(sqlite3.connect(DATABASE)) as connection:
-        connection.row_factory = sqlite3.Row  # lets us write job["company"] instead of job[2]
-        connection.executescript(TABLES)
-        connection.execute("PRAGMA foreign_keys = ON")  # SQLite ignores the REFERENCES rules without this
+    with open_database(DATABASE, TABLES) as connection:
         rows = connection.execute(sql, values).fetchall()
         connection.commit()
         return rows

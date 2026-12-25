@@ -6,12 +6,13 @@ from flask import Blueprint, current_app, g, redirect, render_template, request,
 import accounts
 from accounts import AccountProblem
 from codes import CodeProblem, check_code, fingerprint, new_code, send_code
+from settings import anyone_can_join
 
 pages = Blueprint("account", __name__)
 
 # Everyone can open these without logging in. Every other page needs an account.
 OPEN = {"account.login", "account.join", "account.forgot", "account.code", "account.password", "static",
-        "team.invited", "team.code", "team.write", "team.remove_review", "team.shared"}
+        "team.invited", "team.code", "team.write", "team.remove_review", "team.shared", "privacy"}
 
 
 @pages.before_app_request
@@ -19,7 +20,9 @@ def who_is_this():
     """Runs before every page: finds out who is logged in, and sends everyone else to the login page."""
     login = session.get("login")
     g.user = accounts.find_user(login["id"], login["key"]) if login else None
-    is_open = request.endpoint in OPEN or request.blueprint == "employers"
+    # Employer reviews are public once the site is. While it's invite-only, you need an account to see them.
+    g.reviews_open = bool(g.user) or anyone_can_join()
+    is_open = request.endpoint in OPEN or (request.blueprint == "employers" and g.reviews_open)
     if not g.user and not is_open:
         return redirect(url_for("account.login"))
 
@@ -50,6 +53,7 @@ def ask_for_email(new):
     if request.method == "POST":
         try:
             email = accounts.clean_email(request.form.get("email", ""))
+            accounts.check_invited(email)
             emailed = send_code(email, new_code(fingerprint("account:" + email)), testing=current_app.debug)
             session["joining"] = {"email": email, "confirmed": 0, "emailed": emailed}
             return redirect(url_for("account.code"))

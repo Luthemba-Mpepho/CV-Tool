@@ -2,6 +2,7 @@
 {% block title %}Job match{% endblock %}
 
 {% block content %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 {% if result %}
 {% set labels = {"yes": "Yes", "partly": "Partly", "no": "Not found"} %}
 <div class="panel verdict {{ result.verdict }}" id="result">

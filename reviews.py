@@ -10,13 +10,12 @@ import hashlib
 import re
 import secrets
 import sqlite3
-from contextlib import closing
 from datetime import date
-from pathlib import Path
 
+import storage
 from cv_import import EMAIL, PHONE
 
-DATABASE = Path(__file__).parent / "reviews.db"
+DATABASE = storage.DATA / "reviews.db"
 RATINGS = {"overall": "Overall", "management": "Management", "colleagues": "Colleagues", "pay": "Pay and benefits"}
 
 # WITHOUT ROWID stops SQLite from numbering the rows in the order they arrive
@@ -42,10 +41,7 @@ class ReviewProblem(Exception):
 
 
 def open_database():
-    connection = sqlite3.connect(DATABASE)
-    connection.row_factory = sqlite3.Row
-    connection.executescript(TABLES)
-    return closing(connection)
+    return storage.open_database(DATABASE, TABLES)
 
 
 # ---------- Writing and removing a review ----------

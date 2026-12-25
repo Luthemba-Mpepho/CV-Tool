@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Your data{% endblock %}
+
+{% block content %}
+<div class="panel prose">
+  <h2>What we keep</h2>
+  <ul>
+    <li>Your email address, and a scrambled version of your password that we can't read.</li>
+    <li>Your CV, the CVs you make for jobs, and your list of applications.</li>
+    <li>Your projects, and the reviews your teammates write about you.</li>
+  </ul>
+  <p>We don't keep the CV file you import, only the text you save. We don't sell your data or show it to other users.</p>
+
+  <h2>What we send to AI</h2>
+  <p>When you use Job match or make a CV for a job, the text of your CV and the job spec goes to an AI model on Microsoft Azure.
+    We take out your name, email, phone number and ID number where we can find them. It may be processed outside South Africa.</p>
+
+  <h2>Reviews</h2>
+  <p>To check where a reviewer works, we email them a code. We don't save that address, only a fingerprint of it that stops people reviewing twice.
+    Anonymous employer reviews are kept apart from that fingerprint and from all accounts.</p>
+
+  <h2>Deleting it</h2>
+  <p>You can delete your account under My account, and everything in it goes straight away. Copies in our backups are deleted after {{ days }} days.
+    To remove a review you wrote, use the private key you got.</p>
+
+  <h2>Questions</h2>
+  <p>Email <a href="mailto:{{ contact }}">{{ contact }}</a>.</p>
+</div>
+{% endblock %}

@@ -19,7 +19,9 @@
   {% else %}
   <a href="{{ url_for('account.login') }}" {% if request.blueprint == "account" %}aria-current="page"{% endif %}>Log in</a>
   {% endif %}
+  {% if g.reviews_open %}
   <a href="{{ url_for('employers.home') }}" {% if request.blueprint == "employers" %}aria-current="page"{% endif %}>Employer reviews</a>
+  {% endif %}
   {% for address, (name, _) in coming_soon.items() %}
   <a href="{{ url_for('coming_soon', page=address) }}" {% if page == address %}aria-current="page"{% endif %}>{{ name }} <small>Soon</small></a>
   {% endfor %}
@@ -38,6 +40,7 @@
   </header>
   <main>
 {% block content %}{% endblock %}
+  <footer><a href="{{ url_for('privacy') }}">What we do with your data</a></footer>
   </main>
 </div>
 

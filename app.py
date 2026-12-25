@@ -3,26 +3,36 @@ from datetime import timedelta
 
 from flask import Flask, abort, g, redirect, render_template, request, send_file, url_for
 
+from werkzeug.middleware.proxy_fix import ProxyFix
+
 import applications
+import database
+import storage
 from account_pages import pages as account_pages
-from accounts import load_cv, save_cv
+from accounts import load_cv, save_cv, use_ai
 from ai_match import check_job
 from ai_tailor import tailor_cv
 from cv_export import LAYOUTS, build_pdf, build_word, file_name
 from cv_import import ImportProblem, import_cv
 from employer_pages import pages as employer_pages
-from settings import secret_key, setting
+from settings import ai_limit, secret_key, setting
 from team_pages import pages as team_pages
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # biggest upload we accept: 5 MB
 app.config["SECRET_KEY"] = secret_key()  # signs the cookie that remembers your login, so nobody can fake one
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"  # other websites can't send forms in your name
-app.config["SESSION_COOKIE_SECURE"] = bool(setting("WEBSITE_HOSTNAME"))  # on Azure, only send it over https
+app.config["SESSION_COOKIE_SECURE"] = storage.ON_AZURE  # there, only send it over https
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=14)  # then you log in again
 app.register_blueprint(account_pages)
 app.register_blueprint(employer_pages)
 app.register_blueprint(team_pages)
+
+if storage.ON_AZURE:
+    # Visitors reach Azure over https and Azure passes them on to us, so ask it which one they used.
+    # Without this, the links we make for teammates would start with http.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1)
+    app.before_request(lambda: storage.back_up(database.DATABASE))
 
 # The simple boxes on the form (one answer each)
 SIMPLE_FIELDS = ["name", "title", "email", "phone", "location", "summary", "skills", "additional"]
@@ -43,6 +53,15 @@ COMING_SOON = {}
 def menu():
     """Give every page the list it needs to draw the left-hand menu."""
     return {"coming_soon": COMING_SOON}
+
+
+@app.after_request
+def safety_headers(answer):
+    """Tell the browser to be strict with our pages."""
+    answer.headers["X-Frame-Options"] = "DENY"  # other sites can't show ours inside theirs
+    answer.headers["X-Content-Type-Options"] = "nosniff"
+    answer.headers["Referrer-Policy"] = "same-origin"  # private links don't leak to sites you click through to
+    return answer
 
 
 def has_cv():
@@ -125,8 +144,15 @@ def job_match():
         return render_template("start.html", has_cv=False,
                                problem="Add your CV first, then we can compare it with a job.")
     spec = request.form.get("spec", "").strip()[:20000]
+    if spec and not use_ai(g.user["id"]):
+        return too_many(spec)
     result, used_ai = check_job(load_cv(g.user["id"]), spec) if spec else (None, False)
     return render_template("job_match.html", spec=spec, result=result, used_ai=used_ai)
+
+
+def too_many(spec):
+    problem = f"You've had your {ai_limit()} AI checks for today. Please come back tomorrow."
+    return render_template("job_match.html", spec=spec, result=None, problem=problem), 429
 
 
 @app.route("/tailor", methods=["GET", "POST"])
@@ -135,6 +161,8 @@ def tailor():
     spec = request.form.get("spec", "").strip()[:20000]
     if not spec or not has_cv():
         return redirect(url_for("job_match"))
+    if not use_ai(g.user["id"]):
+        return too_many(spec)
     result = tailor_cv(load_cv(g.user["id"]), spec)
     return render_template("tailor.html", cv=result["cv"], result=result, layouts=LAYOUTS, token=uuid.uuid4().hex)
 
@@ -195,6 +223,12 @@ def download_again(number, kind):
     cv, job = found
     return send_file(BUILDERS[kind](cv, job["layout"]), as_attachment=True,
                      download_name=file_name(cv, job["job_title"], kind))
+
+
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html", contact=setting("MAIL_USER") or "the person who invited you",
+                           days=storage.BACKUP_DAYS)
 
 
 @app.route("/<page>")

@@ -5,12 +5,14 @@ import secrets
 import sqlite3
 import time
 from contextlib import closing
+from datetime import date
 from pathlib import Path
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from codes import fingerprint
 from database import run
+from settings import ai_limit, is_invited
 
 EMAIL = re.compile(r"[a-z0-9._%+-]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}")
 SHORTEST = 10
@@ -32,6 +34,13 @@ def clean_email(email):
     if len(email) > 200 or not EMAIL.fullmatch(email):
         raise AccountProblem("That doesn't look like an email address. Please check it.")
     return email
+
+
+def check_invited(email):
+    """While the site is invite-only, only people on the list can sign up. Existing accounts always work."""
+    if not is_invited(email) and not run("SELECT 1 FROM users WHERE email = ?", (email,)):
+        raise AccountProblem("CV Tool is only open to invited people for now, and this email isn't on the list. "
+                             "Check that you typed the address you were invited with.")
 
 
 def log_in(email, password):
@@ -93,6 +102,14 @@ def load_cv(user_id):
 
 def save_cv(user_id, cv):
     run("INSERT OR REPLACE INTO cvs VALUES (?, ?)", (user_id, json.dumps(cv, ensure_ascii=False)))
+
+
+def use_ai(user_id):
+    """Count one use of the AI. False if this person has had their share for today."""
+    today = date.today().isoformat()
+    return bool(run("""INSERT INTO ai_use VALUES (?, ?, 1) ON CONFLICT (user_id) DO UPDATE
+                       SET used = CASE WHEN day = excluded.day THEN used + 1 ELSE 1 END, day = excluded.day
+                       WHERE day != excluded.day OR used < ? RETURNING used""", (user_id, today, ai_limit())))
 
 
 # ---------- From before we had accounts ----------
