@@ -155,3 +155,39 @@ fieldset > p { clear: both; }
 .extras .remove-job { margin-left: auto; }
 summary { font-weight: 600; cursor: pointer; }
 @media (max-width: 1050px) { .application { grid-template-columns: 1fr; } }
+
+/* Employer reviews */
+a.save { color: #fff; }
+.search { display: flex; align-items: end; gap: 14px; }
+.search label { flex: 1; margin: 0 !important; }
+.company-link { display: flex; justify-content: space-between; gap: 20px; color: var(--text) !important; font-weight: 400 !important; text-decoration: none; }
+.company-link:hover { background: var(--field); }
+.search + .company-link, .company-link + .company-link { margin-top: 16px; }
+.score { text-align: right; }
+.score b { font-size: 1.3rem; }
+.scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 24px; margin: 20px 0 0; }
+.scores dt { font-weight: 600; }
+.scores dd { margin: 0; }
+meter { width: 90px; height: 12px; vertical-align: middle; }
+h3 { margin: 18px 0 0; font-size: 1rem; }
+.panel p.written { margin-top: 4px; white-space: pre-line; overflow-wrap: anywhere; }
+.confirmed { display: inline-block; width: auto; margin-left: 8px; padding: 2px 12px; }
+.code { max-width: 200px; font-size: 1.4rem; letter-spacing: 0.2em; }
+.key { padding: 14px 18px; border-radius: 10px; background: var(--field); font: 1.2rem Consolas, monospace; overflow-wrap: anywhere; }
+.choice { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--glass-inner); font-weight: 400; cursor: pointer; }
+.choice input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+.named { display: none; }
+section:has([value="name"]:checked) .named { display: grid; }
+.first { margin-top: 0; }
+.rating { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 0; border: 0; }
+.rating legend { float: left; width: 150px; margin-right: 8px; font-size: 1rem; }
+.rating label { margin: 0; }
+.rating input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.rating span { display: block; width: 42px; padding: 7px 0; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field); text-align: center; cursor: pointer; }
+.rating input:checked + span { border-color: var(--accent); background: var(--accent); color: #fff; }
+.rating input:focus-visible + span { outline: 3px solid #9dbfd0; }
+@media (max-width: 700px) {
+  .rating { flex-wrap: wrap; }
+  .rating legend { width: 100%; }
+  .panel { padding: 22px 18px; }
+}

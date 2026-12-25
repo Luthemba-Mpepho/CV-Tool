@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Write a review{% endblock %}
+
+{% block content %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+<form class="panel" method="post">
+  <h2>Confirm where you work</h2>
+  <p>We'll email you a code to check that you really work there. This is only for the check:
+    we don't save your email address or show it to anyone.</p>
+  <label>Company name <input name="company" maxlength="100" value="{{ form.company }}" required></label>
+  <label>Your work email <input name="email" type="email" maxlength="200" value="{{ form.email }}" required></label>
+  <p class="note">The code lands in your work inbox, which your employer may be able to see.</p>
+  <p><button class="save">Send me a code</button></p>
+</form>
+{% endblock %}

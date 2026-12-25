@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Employer reviews{% endblock %}
+
+{% block action %}<a class="button save" href="{{ url_for('employers.review') }}">Write a review</a>{% endblock %}
+
+{% block content %}
+{% if removed == "yes" %}<p class="saved" role="status">Your review has been removed.</p>{% endif %}
+{% if removed == "no" %}<p class="problem" role="alert">We couldn't find a review with that key. Please check it and try again.</p>{% endif %}
+
+<form class="panel search" method="get" role="search">
+  <label>Find a company <input type="search" name="search" value="{{ search }}" placeholder="Name or website"></label>
+  <button class="save">Search</button>
+</form>
+
+{% for item in companies %}
+<a class="panel company-link" href="{{ url_for('employers.company', domain=item.domain) }}">
+  <span><strong>{{ item.name }}</strong><br>{{ item.domain }}</span>
+  <span class="score"><b>{{ item.overall }}</b> out of 5<br>{{ item.total }} review{{ "" if item.total == 1 else "s" }}</span>
+</a>
+{% else %}
+<div class="panel">
+  <h2>{{ "No reviews for that company yet" if search else "No reviews yet" }}</h2>
+  <p>Every review here comes from someone who confirmed a work email at the company. They choose whether to show their name.</p>
+</div>
+{% endfor %}
+
+<details class="panel">
+  <summary>Remove a review you wrote</summary>
+  <form action="{{ url_for('employers.remove') }}" method="post">
+    <label>The private key you got when you wrote it <input name="key" required autocomplete="off"></label>
+    <button>Remove my review</button>
+  </form>
+</details>
+{% endblock %}

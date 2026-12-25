@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Employer reviews{% endblock %}
+
+{% block content %}
+<div class="panel">
+{% if already %}
+  <h2>You've already reviewed {{ already.company }}</h2>
+  <p>Each person can write one review for a company, so the scores stay fair.</p>
+  <p><a class="button" href="{{ url_for('employers.home') }}">See all companies</a></p>
+{% else %}
+  <h2>Thank you, your review is published</h2>
+  <p>This is your private key. It's the only way to remove your review later, and we can't show it again, so save it somewhere safe.</p>
+  <p class="key">{{ key }}</p>
+  <p>If you remove your review, you can't write another one for {{ details.company }}.</p>
+  <p><a class="button" href="{{ url_for('employers.company', domain=details.domain) }}">See your review</a></p>
+{% endif %}
+</div>
+{% endblock %}

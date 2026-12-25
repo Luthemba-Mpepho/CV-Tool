@@ -1,22 +1,10 @@
 """Talks to the AI model on Azure. Job match and Tailor both use this file."""
 import json
-import os
 import re
-from pathlib import Path
 from urllib.parse import urlsplit
 
 from cv_import import EMAIL, ID_NUMBER, PHONE
-
-
-def read_settings():
-    """Read the address, key and model name from the .env file (or from Azure once we're live)."""
-    try:
-        from dotenv import load_dotenv
-        load_dotenv(Path(__file__).parent / ".env", override=True)
-    except ModuleNotFoundError:
-        pass
-    names = ("AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_API_KEY", "AZURE_OPENAI_DEPLOYMENT")
-    return [os.environ.get(name, "").strip() for name in names]
+from settings import setting
 
 
 def cv_for_ai(cv):
@@ -35,7 +23,8 @@ def ask_ai(instructions, message, shape):
 
     Returns None if the AI isn't set up or can't be reached, so the caller can carry on without it.
     """
-    endpoint, key, deployment = read_settings()
+    names = ("AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_API_KEY", "AZURE_OPENAI_DEPLOYMENT")
+    endpoint, key, deployment = (setting(name) for name in names)
     if not (endpoint and key and deployment):
         return None
     try:

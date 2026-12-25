@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Review {{ details.company }}{% endblock %}
+
+{% block content %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>
+{% else %}<p class="saved" role="status">Your work email at {{ details.domain }} is confirmed.</p>{% endif %}
+
+<form method="post">
+  <section>
+    <h2>Your name</h2>
+    <div>
+      <label class="choice"><input type="radio" name="show" value="anonymous" {{ "checked" if form.show != "name" }}>
+        <span><strong>Stay anonymous</strong><br>Only your scores, your words and the month are shown. We don't keep a link between you and this review.</span></label>
+      <label class="choice"><input type="radio" name="show" value="name" {{ "checked" if form.show == "name" }}>
+        <span><strong>Show my name</strong><br>Your name appears on the review for everyone to see.</span></label>
+      <div class="row named">
+        <label>Your name <input name="name" maxlength="80" value="{{ form.name }}"></label>
+        <label>Your job title (optional) <input name="job_title" maxlength="80" value="{{ form.job_title }}"></label>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Your scores</h2>
+    <div>
+      <p class="note first">1 is poor and 5 is excellent.</p>
+      {% for key, name in ratings.items() %}
+      <fieldset class="rating"><legend>{{ name }}</legend>
+        {% for number in range(1, 6) %}
+        <label><input type="radio" name="{{ key }}" value="{{ number }}" required {{ "checked" if form[key] == number|string }}><span>{{ number }}</span></label>
+        {% endfor %}
+      </fieldset>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <h2>Your review</h2>
+    <div>
+      <label>What's good about working there? <textarea name="good" rows="4" maxlength="1500">{{ form.good }}</textarea></label>
+      <label>What could be better? <textarea name="better" rows="4" maxlength="1500">{{ form.better }}</textarea></label>
+      <p class="note first">Write about management and colleagues in general, without naming anyone. If you want to stay anonymous,
+        leave out details only you would know, especially at a small company.</p>
+      <label class="choice"><input type="checkbox" name="honest" value="yes" required>
+        <span>This is my own honest experience, and I haven't named anyone.</span></label>
+      <button class="save">Publish my review</button>
+    </div>
+  </section>
+</form>
+{% endblock %}

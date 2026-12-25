@@ -9,9 +9,14 @@ from ai_match import check_job
 from ai_tailor import tailor_cv
 from cv_export import LAYOUTS, build_pdf, build_word, file_name
 from cv_import import ImportProblem, import_cv
+from employer_pages import pages as employer_pages
+from settings import secret_key
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # biggest upload we accept: 5 MB
+app.config["SECRET_KEY"] = secret_key()  # signs the cookie that remembers a confirmed work email
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"  # other websites can't send forms in your name
+app.register_blueprint(employer_pages)
 
 # Your CV is saved in this file, next to app.py
 CV_FILE = Path(__file__).parent / "cv_data.json"
@@ -26,11 +31,9 @@ EDUCATION_FIELDS = ["qualification", "school", "dates"]
 # The two kinds of file, and the function that makes each one
 BUILDERS = {"docx": build_word, "pdf": build_pdf}
 
-# Pages we have not built yet: web address -> menu name and what it will do.
-# When we build one, we take it out of here and give it its own route.
-COMING_SOON = {
-    "employers": ("Employer reviews", "Verified, anonymous reviews from people who really worked there."),
-}
+# Pages we have not built yet: web address -> (menu name, what it will do).
+# There are none left. Add one here and it shows up in the menu marked "Soon".
+COMING_SOON = {}
 
 
 @app.context_processor

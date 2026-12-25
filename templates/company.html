@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }}{% endblock %}
+
+{% block action %}<a class="button" href="{{ url_for('employers.home') }}">All companies</a>
+<a class="button save" href="{{ url_for('employers.review') }}">Write a review</a>{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <h2>{{ company.domain }}</h2>
+  <p>{{ company.total }} review{{ "" if company.total == 1 else "s" }} from people who confirmed an email address ending in @{{ company.domain }}.</p>
+  <dl class="scores">
+    {% for key, name in ratings.items() %}
+    <div><dt>{{ name }}</dt><dd><meter min="0" max="5" value="{{ company[key] }}" aria-hidden="true"></meter> {{ company[key] }} out of 5</dd></div>
+    {% endfor %}
+  </dl>
+</div>
+
+{% for item in reviews %}
+<article class="panel">
+  <h2>{{ item.overall }} out of 5</h2>
+  <p><strong>{{ item.name or "Anonymous" }}</strong>{% if item.job_title %}, {{ item.job_title }}{% endif %} · {{ item.month }}
+    <span class="tag yes confirmed">Work email confirmed</span></p>
+  {% if item.good %}<h3>What's good</h3><p class="written">{{ item.good }}</p>{% endif %}
+  {% if item.better %}<h3>What could be better</h3><p class="written">{{ item.better }}</p>{% endif %}
+  <p class="note">{% for key, name in ratings.items() if key != "overall" %}{{ name }}: {{ item[key] }}{{ " · " if not loop.last }}{% endfor %}</p>
+</article>
+{% endfor %}
+{% endblock %}
