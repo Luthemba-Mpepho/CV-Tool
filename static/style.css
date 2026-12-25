@@ -53,7 +53,7 @@ section { display: grid; grid-template-columns: 160px 1fr; gap: 24px; margin-bot
 h2 { margin: 0; font-size: 1.15rem; font-weight: 600; }
 
 label { display: block; margin-bottom: 16px; font-size: 0.92rem; font-weight: 600; }
-input, textarea { display: block; width: 100%; margin-top: 6px; padding: 11px 13px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field); color: var(--text); font: inherit; font-size: 1rem; font-weight: 400; }
+input, textarea, select { display: block; width: 100%; margin-top: 6px; padding: 11px 13px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field); color: var(--text); font: inherit; font-size: 1rem; font-weight: 400; }
 textarea { resize: vertical; }
 :focus-visible { outline: 3px solid #9dbfd0; outline-offset: 1px; border-color: var(--accent); }
 
@@ -132,3 +132,26 @@ fieldset > p { clear: both; }
 .sheet b { display: block; color: var(--look); font-size: 0.85rem; }
 .sheet i { display: block; margin-top: 5px; padding-bottom: 9px; border-top: 1px solid var(--look); color: var(--look); font-style: normal; }
 .sheet.centred b { text-align: center; }
+
+/* My applications */
+[hidden] { display: none; }
+.counts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 0 0 24px; }
+.counts-row .panel { margin: 0; padding: 18px 22px; }
+.counts-row dt { font-size: 0.92rem; }
+.counts-row dd { margin: 0; font-size: 2rem; font-weight: 600; line-height: 1.2; }
+.counts-row .big { background: var(--accent); color: #fff; }
+.application { display: grid; grid-template-columns: 1fr auto; gap: 14px 24px; padding: 22px 26px; }
+.application:target { border-color: var(--accent); }
+.application form { margin: 0; }
+.statuses { display: flex; flex-wrap: wrap; align-self: start; gap: 6px; }
+.statuses button { padding: 7px 14px; background: var(--field); color: var(--text); font-size: 0.9rem; }
+.statuses button:hover { background: #fff; }
+.statuses [aria-pressed="true"] { background: #56697a; color: #fff; }
+.statuses .is-applied[aria-pressed="true"] { background: var(--accent); }
+.statuses .is-hired[aria-pressed="true"] { background: #2b6b48; }
+.statuses .is-rejected[aria-pressed="true"] { background: #96423f; }
+.extras { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; font-size: 0.92rem; }
+.extras a, .panel a:not(.button) { color: var(--accent); font-weight: 600; }
+.extras .remove-job { margin-left: auto; }
+summary { font-weight: 600; cursor: pointer; }
+@media (max-width: 1050px) { .application { grid-template-columns: 1fr; } }

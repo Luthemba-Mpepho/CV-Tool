@@ -1,5 +1,6 @@
 # Your personal CV details stay on your laptop, never on GitHub
 cv_data.json
+applications.db
 
 # Your secret Azure key lives in here, so it must never go on GitHub
 .env

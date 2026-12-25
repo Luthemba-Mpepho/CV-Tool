@@ -11,7 +11,7 @@
 <div class="panel verdict good">
   <h2>{{ result.job_title or "Your new CV is ready" }}</h2>
   <p>Read it through before you send it. You can change anything below, then download it.
-    Your saved CV hasn't changed, and this copy isn't saved, so download it before you leave this page.</p>
+    Your saved CV hasn't changed. This copy is only kept once you download it.</p>
   <ul>{% for change in result.changes %}<li>{{ change }}</li>{% endfor %}</ul>
 </div>
 {% else %}
@@ -39,7 +39,17 @@
 {% endif %}
 
 <form id="tailor-form" method="post" action="{{ url_for('export', kind='docx') }}" class="panel-gap">
-  <input type="hidden" name="job_title" value="{{ result.job_title }}">
+  <input type="hidden" name="token" value="{{ token }}">
+
+  <p class="saved" id="tracked" role="status" hidden>Downloaded, and added to <a href="{{ url_for('my_applications') }}">My applications</a>. Mark it as applied there once you've sent it.</p>
+
+  <section>
+    <h2>The job</h2>
+    <div class="row">
+      <label>Job title <input name="job_title" maxlength="120" value="{{ result.job_title }}"></label>
+      <label>Company <input name="company" maxlength="120" value="{{ result.company }}"></label>
+    </div>
+  </section>
 
   <fieldset class="panel">
     <legend>Choose a layout</legend>
@@ -61,4 +71,10 @@
 
   {% include "cv_fields.html" %}
 </form>
+
+<script>
+  document.getElementById("tailor-form").addEventListener("submit", function () {
+    document.getElementById("tracked").hidden = false;
+  });
+</script>
 {% endblock %}

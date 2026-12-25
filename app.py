@@ -1,8 +1,10 @@
 import json
+import uuid
 from pathlib import Path
 
 from flask import Flask, abort, redirect, render_template, request, send_file, url_for
 
+import applications
 from ai_match import check_job
 from ai_tailor import tailor_cv
 from cv_export import LAYOUTS, build_pdf, build_word, file_name
@@ -21,10 +23,12 @@ SIMPLE_FIELDS = ["name", "title", "email", "phone", "location", "summary", "skil
 JOB_FIELDS = ["role", "company", "dates", "duties"]
 EDUCATION_FIELDS = ["qualification", "school", "dates"]
 
+# The two kinds of file, and the function that makes each one
+BUILDERS = {"docx": build_word, "pdf": build_pdf}
+
 # Pages we have not built yet: web address -> menu name and what it will do.
 # When we build one, we take it out of here and give it its own route.
 COMING_SOON = {
-    "applications": ("My applications", "Mark each job as applied, hired or rejected, and keep count."),
     "employers": ("Employer reviews", "Verified, anonymous reviews from people who really worked there."),
 }
 
@@ -59,6 +63,11 @@ def read_group(prefix, fields):
         if any(entry.values()):
             entries.append(entry)
     return entries
+
+
+def short_text(field):
+    """One short box from a form, tidied and cut to a sensible length."""
+    return " ".join(request.form.get(field, "").split())[:120]
 
 
 def cv_from_form():
@@ -128,19 +137,65 @@ def tailor():
     if not spec or not CV_FILE.exists():
         return redirect(url_for("job_match"))
     result = tailor_cv(load_cv(), spec)
-    return render_template("tailor.html", cv=result["cv"], result=result, layouts=LAYOUTS)
+    return render_template("tailor.html", cv=result["cv"], result=result, layouts=LAYOUTS, token=uuid.uuid4().hex)
 
 
 @app.route("/export/<kind>", methods=["POST"])
 def export(kind):
-    """Turn what is in the form right now into a Word or PDF file."""
-    builders = {"docx": build_word, "pdf": build_pdf}
+    """Turn what is in the form right now into a Word or PDF file, and add the job to My applications."""
     layout = request.form.get("layout", "standard")
-    if kind not in builders or layout not in LAYOUTS:
+    token = request.form.get("token", "")
+    if kind not in BUILDERS or layout not in LAYOUTS or not token:
         abort(404)
     cv = cv_from_form()
-    return send_file(builders[kind](cv, layout), as_attachment=True,
-                     download_name=file_name(cv, request.form.get("job_title", ""), kind))
+    job_title, company = short_text("job_title"), short_text("company")
+    file = BUILDERS[kind](cv, layout)
+    applications.remember_cv(token, job_title, company, layout, cv)
+    return send_file(file, as_attachment=True, download_name=file_name(cv, job_title, kind))
+
+
+@app.route("/applications")
+def my_applications():
+    """The list of jobs with the counters on top."""
+    return render_template("applications.html", jobs=applications.all_jobs(), counts=applications.count(),
+                           statuses=applications.STATUSES)
+
+
+@app.route("/applications/add", methods=["POST"])
+def add_application():
+    """Add a job by hand."""
+    status = request.form.get("status")
+    if status not in applications.STATUSES or not short_text("job_title"):
+        abort(400)
+    applications.add_job(short_text("job_title"), short_text("company"), status)
+    return redirect(url_for("my_applications"))
+
+
+@app.route("/applications/<int:number>/status", methods=["POST"])
+def change_status(number):
+    """Runs when you click Applied, Hired or Rejected."""
+    status = request.form.get("status")
+    if status not in applications.STATUSES:
+        abort(400)
+    applications.set_status(number, status)
+    return redirect(url_for("my_applications", _anchor=f"job-{number}"))
+
+
+@app.route("/applications/<int:number>/remove", methods=["POST"])
+def remove_job(number):
+    applications.remove(number)
+    return redirect(url_for("my_applications"))
+
+
+@app.route("/applications/<int:number>/cv/<kind>")
+def download_again(number, kind):
+    """Download the CV you made for a job again, exactly as it was."""
+    found = applications.saved_cv(number)
+    if kind not in BUILDERS or not found:
+        abort(404)
+    cv, job = found
+    return send_file(BUILDERS[kind](cv, job["layout"]), as_attachment=True,
+                     download_name=file_name(cv, job["job_title"], kind))
 
 
 @app.route("/<page>")

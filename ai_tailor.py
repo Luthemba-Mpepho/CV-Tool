@@ -14,6 +14,7 @@ INSTRUCTIONS = """You tailor a CV to a job spec for the person who owns the CV.
 
 Write:
 - job_title: the title of the job in the spec, 6 words at most, or "" if it isn't clear
+- company: the name of the employer in the spec, or "" if it isn't named (a recruiter is not the employer)
 - summary: 2 to 4 sentences that lead with what is most relevant to this job
 - skills: every skill line from the CV, copied exactly, most relevant first
 - jobs: for each job in the CV, its number (the first job is 0) and its duties, most relevant first
@@ -35,14 +36,14 @@ LIST = {"type": "array", "items": WORDS}
 REPLY_SHAPE = {
     "type": "object",
     "properties": {
-        "job_title": WORDS, "summary": WORDS, "skills": LIST,
+        "job_title": WORDS, "company": WORDS, "summary": WORDS, "skills": LIST,
         "jobs": {"type": "array", "items": {
             "type": "object",
             "properties": {"number": {"type": "integer"}, "duties": LIST},
             "required": ["number", "duties"], "additionalProperties": False}},
         "changes": LIST, "gaps": LIST,
     },
-    "required": ["job_title", "summary", "skills", "jobs", "changes", "gaps"],
+    "required": ["job_title", "company", "summary", "skills", "jobs", "changes", "gaps"],
     "additionalProperties": False,
 }
 HIDDEN = re.compile(r"\[(name|email|phone|id number)\]")  # what cv_for_ai puts in place of personal details
@@ -71,7 +72,7 @@ def new_words(original, tailored, spec):
 
 def tailor_cv(cv, spec):
     """The one function app.py uses. Always returns a CV, even if the AI can't be reached."""
-    result = {"cv": cv, "used_ai": False, "job_title": "", "changes": [], "gaps": [], "check": []}
+    result = {"cv": cv, "used_ai": False, "job_title": "", "company": "", "changes": [], "gaps": [], "check": []}
     message = f"<cv>\n{cv_for_ai(cv)}\n</cv>\n\n<job_spec>\n{spec}\n</job_spec>"
     answer = ask_ai(INSTRUCTIONS, message, REPLY_SHAPE)
     if not answer:
@@ -91,5 +92,6 @@ def tailor_cv(cv, spec):
         if 0 <= item["number"] < len(new["jobs"]) and duties and not HIDDEN.search(duties):
             new["jobs"][item["number"]]["duties"] = duties
 
-    return {"cv": new, "used_ai": True, "job_title": answer["job_title"].strip(), "changes": answer["changes"],
+    return {"cv": new, "used_ai": True, "job_title": answer["job_title"].strip(),
+            "company": answer["company"].strip(), "changes": answer["changes"],
             "gaps": answer["gaps"], "check": new_words(cv, new, spec)}

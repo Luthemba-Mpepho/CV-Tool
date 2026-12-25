@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}My applications{% endblock %}
+
+{% block content %}
+<dl class="counts-row">
+  <div class="panel big"><dt>Jobs applied to</dt><dd>{{ counts.applied }}</dd></div>
+  <div class="panel"><dt>Waiting to hear</dt><dd>{{ counts.waiting }}</dd></div>
+  <div class="panel"><dt>Hired</dt><dd>{{ counts.hired }}</dd></div>
+  <div class="panel"><dt>Rejected</dt><dd>{{ counts.rejected }}</dd></div>
+</dl>
+
+{% for job in jobs %}
+<article class="panel application" id="job-{{ job.id }}">
+  <div class="about-job">
+    <h2>{{ job.job_title }}</h2>
+    <p>{% if job.company %}{{ job.company }}<br>{% endif %}
+      {% if job.applied_on %}Applied on {{ job.applied_on }}{% else %}Added on {{ job.added }}{% endif %}</p>
+  </div>
+  <form action="{{ url_for('change_status', number=job.id) }}" method="post" class="statuses" aria-label="Status of {{ job.job_title }}">
+    {% for key, name in statuses.items() %}
+    <button name="status" value="{{ key }}" class="is-{{ key }}" aria-pressed="{{ "true" if job.status == key else "false" }}">{{ name }}</button>
+    {% endfor %}
+  </form>
+  <div class="extras">
+    {% if job.cv %}
+    <span>CV for this job:</span>
+    <a href="{{ url_for('download_again', number=job.id, kind='docx') }}">Word</a>
+    <a href="{{ url_for('download_again', number=job.id, kind='pdf') }}">PDF</a>
+    {% endif %}
+    <form action="{{ url_for('remove_job', number=job.id) }}" method="post" class="remove-job">
+      <button class="remove">Remove</button>
+    </form>
+  </div>
+</article>
+{% else %}
+<div class="panel">
+  <h2>No jobs here yet</h2>
+  <p>When you download a CV for a job, that job shows up here by itself. Then you mark what happened with it.</p>
+  <p><a class="button" href="{{ url_for('job_match') }}">Check a job</a></p>
+</div>
+{% endfor %}
+
+<details class="panel">
+  <summary>Add a job yourself</summary>
+  <p>For jobs you applied to without making a CV here.</p>
+  <form action="{{ url_for('add_application') }}" method="post">
+    <div class="row">
+      <label>Job title <input name="job_title" maxlength="120" required></label>
+      <label>Company <input name="company" maxlength="120"></label>
+    </div>
+    <label>Status <select name="status">
+      {% for key, name in statuses.items() %}<option value="{{ key }}" {% if key == "applied" %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select></label>
+    <button class="save">Add job</button>
+  </form>
+</details>
+
+<script>
+  document.querySelectorAll(".remove-job").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      if (!confirm("Remove this job and its CV from your list? You can't undo this.")) event.preventDefault();
+    });
+  });
+</script>
+{% endblock %}
